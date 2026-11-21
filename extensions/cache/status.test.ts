@@ -35,7 +35,6 @@ function status({
 } = {}) {
   return cacheStatus({
     model,
-    entries: m.getEntries(),
     branch: m.getBranch(),
     thinkingLevel: "off",
     now: 60_000,
@@ -99,22 +98,30 @@ void describe("cacheStatus", { concurrency: true }, () => {
     assert.deepEqual(status({ session: m }), cold("compacted"));
   });
 
-  void test("is cold after branching", () => {
+  void test("ignores requests on other branches", () => {
     const m = session();
     const id = m.getLeafId();
     assert.ok(id !== null);
-    m.appendMessage(request());
+    m.appendMessage(request({ timestamp: 30_000 }));
     m.branch(id);
-    assert.deepEqual(status({ session: m }), cold("branched"));
+    assert.deepEqual(status({ session: m }), warm(240_000));
   });
 
-  void test("is cold after branching with a summary", () => {
+  void test("ignores requests on other branches after branching with a summary", () => {
     const m = session();
     const id = m.getLeafId();
     assert.ok(id !== null);
-    m.appendMessage(request());
+    m.appendMessage(request({ timestamp: 30_000 }));
     m.branchWithSummary(id, "");
-    assert.deepEqual(status({ session: m }), cold("branched"));
+    assert.deepEqual(status({ session: m }), warm(240_000));
+  });
+
+  void test("is undefined after branching before any request", () => {
+    const m = SessionManager.inMemory();
+    const id = m.appendMessage({ role: "user", content: "", timestamp: 0 });
+    m.appendMessage(request({ timestamp: 0 }));
+    m.branch(id);
+    assert.equal(status({ session: m }), undefined);
   });
 
   void test("is cold after a model change", () => {

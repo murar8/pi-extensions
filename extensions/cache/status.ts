@@ -13,7 +13,7 @@ import type {
 } from "@earendil-works/pi-coding-agent";
 
 type LastRequest =
-  | { type: "cold"; reason: "compacted" | "branched" }
+  | { type: "cold"; reason: "compacted" }
   | {
       type: "request";
       provider: string;
@@ -38,15 +38,10 @@ function isRequest(
   );
 }
 
-// The last request, or why the cache went cold since.
-function lastRequest(
-  entries: SessionEntry[],
-  branch: SessionEntry[],
-): LastRequest | undefined {
-  const newest = entries.findLast(isRequest);
-  if (newest && !branch.some((e) => e.id === newest.id)) {
-    return { type: "cold", reason: "branched" };
-  }
+// The last request on the branch, or why the cache went cold since. Requests
+// on other branches may have since refreshed the cache it wrote, but ignoring
+// them only errs towards cold.
+function lastRequest(branch: SessionEntry[]): LastRequest | undefined {
   let last: LastRequest | undefined;
   for (const e of branch) {
     if (e.type === "compaction") last = { type: "cold", reason: "compacted" };
@@ -71,7 +66,7 @@ function lastRequest(
 }
 
 export type ColdReason =
-  "compacted" | "branched" | "model changed" | "thinking changed" | "expired";
+  "compacted" | "model changed" | "thinking changed" | "expired";
 
 export type CacheStatus =
   | { type: "active" }
@@ -80,7 +75,6 @@ export type CacheStatus =
 
 interface CacheStatusOptions {
   model: Model<Api> | undefined;
-  entries: SessionEntry[];
   branch: SessionEntry[];
   thinkingLevel: string;
   now: number;
@@ -90,7 +84,6 @@ interface CacheStatusOptions {
 
 export function cacheStatus({
   model,
-  entries,
   branch,
   thinkingLevel,
   now,
@@ -108,7 +101,7 @@ export function cacheStatus({
   if (!idle) {
     return { type: "active" };
   }
-  const last = lastRequest(entries, branch);
+  const last = lastRequest(branch);
   if (!last) {
     return;
   }
