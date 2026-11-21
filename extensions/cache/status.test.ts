@@ -10,11 +10,20 @@ const model = {
   promptCache: { short: 300, long: 3600 },
 };
 
-// A session with an assistant message sent at time 0.
+// An assistant message whose prompt the provider read, thinking "off".
+function request(options?: Parameters<typeof fauxAssistantMessage>[1]) {
+  const message = fauxAssistantMessage("", options);
+  return {
+    ...message,
+    usage: { ...message.usage, input: 1 },
+    thinkingLevel: "off" as const,
+  };
+}
+
+// A session with a request sent at time 0.
 function session() {
   const m = SessionManager.inMemory();
-  const message = fauxAssistantMessage("", { timestamp: 0 });
-  m.appendMessage({ ...message, thinkingLevel: "off" });
+  m.appendMessage(request({ timestamp: 0 }));
   return m;
 }
 
@@ -94,7 +103,7 @@ void describe("cacheStatus", { concurrency: true }, () => {
     const m = session();
     const id = m.getLeafId();
     assert.ok(id !== null);
-    m.appendMessage(fauxAssistantMessage(""));
+    m.appendMessage(request());
     m.branch(id);
     assert.deepEqual(status({ session: m }), cold("branched"));
   });
@@ -103,7 +112,7 @@ void describe("cacheStatus", { concurrency: true }, () => {
     const m = session();
     const id = m.getLeafId();
     assert.ok(id !== null);
-    m.appendMessage(fauxAssistantMessage(""));
+    m.appendMessage(request());
     m.branchWithSummary(id, "");
     assert.deepEqual(status({ session: m }), cold("branched"));
   });
@@ -122,19 +131,22 @@ void describe("cacheStatus", { concurrency: true }, () => {
     );
   });
 
-  void test("ignores errored requests", () => {
+  void test("counts aborted requests the provider read", () => {
     const m = session();
-    m.appendMessage(
-      fauxAssistantMessage("", { stopReason: "error", timestamp: 30_000 }),
-    );
-    assert.deepEqual(status({ session: m }), warm(240_000));
+    m.appendMessage(request({ stopReason: "aborted", timestamp: 30_000 }));
+    assert.deepEqual(status({ session: m }), warm(270_000));
   });
 
-  void test("ignores aborted requests", () => {
+  void test("counts errored requests the provider read", () => {
     const m = session();
-    m.appendMessage(
-      fauxAssistantMessage("", { stopReason: "aborted", timestamp: 30_000 }),
-    );
+    m.appendMessage(request({ stopReason: "error", timestamp: 30_000 }));
+    assert.deepEqual(status({ session: m }), warm(270_000));
+  });
+
+  void test("ignores requests the provider never read", () => {
+    const m = session();
+    const options = { stopReason: "error", timestamp: 30_000 } as const;
+    m.appendMessage(fauxAssistantMessage("", options));
     assert.deepEqual(status({ session: m }), warm(240_000));
   });
 

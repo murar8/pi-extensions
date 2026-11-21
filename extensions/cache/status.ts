@@ -5,6 +5,7 @@ import type {
   AssistantMessage,
   Model,
   ProviderEnv,
+  Usage,
 } from "@earendil-works/pi-ai";
 import type {
   SessionEntry,
@@ -21,14 +22,19 @@ type LastRequest =
       thinkingLevel: string | undefined;
     };
 
-function isCompletedResponse(
+function promptTokens({ input, cacheRead, cacheWrite }: Usage) {
+  return input + cacheRead + cacheWrite;
+}
+
+// Usage means the provider read the prompt, touching its cache, even if the
+// response then failed or was aborted. Without usage, assume it never did.
+function isRequest(
   e: SessionEntry,
 ): e is SessionMessageEntry & { message: AssistantMessage } {
   return (
     e.type === "message" &&
     e.message.role === "assistant" &&
-    e.message.stopReason !== "error" &&
-    e.message.stopReason !== "aborted"
+    promptTokens(e.message.usage) > 0
   );
 }
 
@@ -37,7 +43,7 @@ function lastRequest(
   entries: SessionEntry[],
   branch: SessionEntry[],
 ): LastRequest | undefined {
-  const newest = entries.findLast(isCompletedResponse);
+  const newest = entries.findLast(isRequest);
   if (newest && !branch.some((e) => e.id === newest.id)) {
     return { type: "cold", reason: "branched" };
   }
@@ -51,7 +57,7 @@ function lastRequest(
     ) {
       // Re-sends the last request, but may report a different model id.
       last.timestamp = Date.parse(e.timestamp);
-    } else if (isCompletedResponse(e)) {
+    } else if (isRequest(e)) {
       last = {
         type: "request",
         provider: e.message.provider,
