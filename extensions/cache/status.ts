@@ -68,6 +68,7 @@ export type ColdReason =
   "compacted" | "branched" | "model changed" | "thinking changed" | "expired";
 
 export type CacheStatus =
+  | { type: "active" }
   | { type: "warm"; left: number; ttl: number }
   | { type: "cold"; reason: ColdReason };
 
@@ -99,7 +100,7 @@ export function cacheStatus({
   }
   assert.ok(ttl > 0, "prompt cache TTL must be positive");
   if (!idle) {
-    return { type: "warm", left: ttl, ttl };
+    return { type: "active" };
   }
   const last = lastRequest(entries, branch);
   if (!last) {
@@ -133,6 +134,8 @@ function formatDuration(milliseconds: number) {
 
 export function statusText(status: CacheStatus) {
   switch (status.type) {
+    case "active":
+      return "cache active";
     case "warm":
       return `cache warm ${formatDuration(status.left)}`;
     case "cold":
@@ -142,6 +145,8 @@ export function statusText(status: CacheStatus) {
 
 export function heat(status: CacheStatus) {
   switch (status.type) {
+    case "active":
+      return 1;
     case "warm":
       return status.left / status.ttl;
     case "cold":

@@ -68,8 +68,8 @@ void describe("cacheStatus", { concurrency: true }, () => {
     assert.deepEqual(status({ now: -60_000 }), warm(300_000));
   });
 
-  void test("is full while running", () => {
-    assert.deepEqual(status({ idle: false, now: 300_000 }), warm(300_000));
+  void test("is active while running", () => {
+    assert.deepEqual(status({ idle: false, now: 300_000 }), { type: "active" });
   });
 
   void test("uses the long tier", () => {
@@ -172,6 +172,10 @@ void describe("statusText", { concurrency: true }, () => {
     assert.equal(statusText(warm(500)), "cache warm 1s");
   });
 
+  void test("shows when active", () => {
+    assert.equal(statusText({ type: "active" }), "cache active");
+  });
+
   void test("shows why it is cold", () => {
     assert.equal(statusText(cold("expired")), "cache cold: expired");
   });
@@ -180,6 +184,10 @@ void describe("statusText", { concurrency: true }, () => {
 void describe("heat", { concurrency: true }, () => {
   void test("is the fraction of time left", () => {
     assert.equal(heat(warm(150_000)), 0.5);
+  });
+
+  void test("is full when active", () => {
+    assert.equal(heat({ type: "active" }), 1);
   });
 
   void test("is none when cold", () => {
