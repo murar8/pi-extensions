@@ -154,12 +154,14 @@ export default function snapshots(pi: ExtensionAPI) {
 
   // Before /tree navigation, snapshots the old branch, then offers to restore
   // the files to how they were the last time at the target, if they differ.
-  // Cancels navigation on failure, as navigating clears the warning.
+  // Cancels navigation on failure, as navigating clears the warning. Skips
+  // summarized navigation, which carries the old branch forward.
   pi.on("session_before_tree", async ({ preparation }, ctx) => {
     pending = undefined;
     if (!ctx.hasUI || !repo) return;
     const current = await snapshot(ctx);
     if (current === undefined) return { cancel: true };
+    if (preparation.userWantsSummary) return;
     const entries = ctx.sessionManager.getEntries();
     const branch = ctx.sessionManager.getBranch(preparation.targetId);
     const tree = findTree(entries, branch);
@@ -195,8 +197,7 @@ export default function snapshots(pi: ExtensionAPI) {
     }
   });
 
-  // Restores after navigation, so an aborted branch summary leaves the files
-  // alone. Warns after pi redraws the chat, which would clear the warning.
+  // Restores once navigation commits. Warns after pi redraws the chat, which would clear the warning.
   pi.on("session_tree", async (_event, ctx) => {
     if (pending === undefined || !repo) return;
     try {

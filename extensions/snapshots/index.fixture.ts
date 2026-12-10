@@ -7,10 +7,17 @@ const CHANGE_FILES = fauxAssistantMessage(
     fauxToolCall("bash", { command: "rm b.txt" }),
     fauxToolCall("write", { path: "c.txt", content: "c" }),
   ],
-  { stopReason: "toolUse" },
+  {
+    stopReason: "toolUse",
+  },
 );
 
 export default fauxFixture({
-  "edit a, delete b, create c": [CHANGE_FILES, fauxAssistantMessage("done")],
   hi: [fauxAssistantMessage("hello")],
+  // The last reply is for the branch summary on /tree.
+  "edit a, delete b, create c": [
+    CHANGE_FILES,
+    fauxAssistantMessage("done"),
+    fauxAssistantMessage("summary"),
+  ],
 });

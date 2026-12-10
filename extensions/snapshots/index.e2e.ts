@@ -75,13 +75,14 @@ async function changeFiles(terminal: TuiTest) {
   await terminal.getByText("done").expect();
 }
 
-// Navigates /tree to the first entry matching search, without a summary.
-async function navigate(terminal: TuiTest, search: string) {
+// Navigates /tree to the first entry matching search, summarizing if asked.
+async function navigate(terminal: TuiTest, search: string, summarize = false) {
   await terminal.submit("/tree");
   await terminal.type(search);
   await terminal.press("Enter");
   await terminal.getByText("Summarize branch?").expect();
-  await terminal.press("Enter"); // No summary.
+  if (summarize) await terminal.press("Down");
+  await terminal.press("Enter");
 }
 
 // Changes files in a turn, then opens the restore dialog for its prompt, with
@@ -176,6 +177,15 @@ void suite("snapshots", { concurrency: true }, () => {
     await rm(join(cwd, "c.txt"));
     await navigate(terminal, "edit a");
     await terminal.getByText("Navigated to selected point").expect();
+  });
+
+  void test("summarizing on /tree keeps the files without a dialog", async (t) => {
+    const cwd = await createProject(t);
+    const terminal = await startSnapshots(t, cwd);
+    await changeFiles(terminal);
+    await navigate(terminal, "edit a", true);
+    await terminal.getByText("Navigated to selected point").expect();
+    assert.deepEqual(await readFiles(cwd), { "a.txt": "A", "c.txt": "c" });
   });
 
   void test("navigating back to a later message redoes the restore", async (t) => {
