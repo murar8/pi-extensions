@@ -14,7 +14,7 @@ import { suite, test } from "node:test";
 import { promisify } from "node:util";
 import type { TestContext } from "node:test";
 import type { TuiTest } from "@microsoft/tui-test";
-import { startPi } from "#e2e/pi.ts";
+import { concurrency, startPi } from "#e2e/pi.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -96,7 +96,7 @@ async function openRestoreDialog(t: TestContext, env?: Record<string, string>) {
   return { cwd, terminal };
 }
 
-void suite("snapshots", { concurrency: true }, () => {
+void suite("snapshots", { concurrency }, () => {
   void test("restore on /tree reverts edits, deletions and new files", async (t) => {
     const { cwd, terminal } = await openRestoreDialog(t);
     await terminal.press("Down");

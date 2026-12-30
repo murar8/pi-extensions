@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { suite, test } from "node:test";
 import type { TuiTest } from "@microsoft/tui-test";
-import { startPi } from "#e2e/pi.ts";
+import { concurrency, startPi } from "#e2e/pi.ts";
 
 const fixture = join(import.meta.dirname, "index.fixture.ts");
 
@@ -24,7 +24,7 @@ async function keepFiles(terminal: TuiTest) {
   await terminal.press("Enter");
 }
 
-void suite("undo", { concurrency: true }, () => {
+void suite("undo", { concurrency }, () => {
   void test("a fresh session has nothing to undo or redo", async (t) => {
     const terminal = await startPi(t, { extension: "undo" });
     await terminal.submit("/undo");
