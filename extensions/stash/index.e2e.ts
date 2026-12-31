@@ -1,7 +1,7 @@
 import { suite, test } from "node:test";
-import { startPi } from "#e2e/pi.ts";
+import { concurrency, startPi } from "#e2e/pi.ts";
 
-void suite("stash", { concurrency: true }, () => {
+void suite("stash", { concurrency }, () => {
   void test("alt+s stashes the prompt or restores the last stashed one", async (t) => {
     const terminal = await startPi(t, { extension: "stash" });
     await terminal.type("first");

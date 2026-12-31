@@ -6,8 +6,11 @@ import { TuiTest } from "@microsoft/tui-test";
 
 const ROOT = join(import.meta.dirname, "..");
 
+// Tests run at once in each file, all if unset.
+export const concurrency = Number(process.env["E2E_CONCURRENCY"]) || true;
+
 // Timeout of each step, in ms.
-const TIMEOUT = 1000;
+const TIMEOUT = Number(process.env["E2E_STEP_TIMEOUT"] ?? 1000);
 
 interface Options {
   // Loaded alone, a directory in extensions.

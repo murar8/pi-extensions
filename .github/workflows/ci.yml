@@ -1,0 +1,24 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      UNIT_TIMEOUT: 1000
+      E2E_TIMEOUT: 6000
+      E2E_CONCURRENCY: 4
+      E2E_STEP_TIMEOUT: 3000
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - run: nix develop -c npm ci
+      - run: nix develop -c npm run lint:oxlint:check
+      - run: nix develop -c npm run lint:rumdl:check
+      - run: nix develop -c npm run lint:shellcheck:check
+      - run: nix develop -c npm run format:prettier:check
+      - run: nix develop -c npm run format:shfmt:check
+      - run: nix develop -c npm run test:coverage
+      - run: nix develop -c npm run test:e2e

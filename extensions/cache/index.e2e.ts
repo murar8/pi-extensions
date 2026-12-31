@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { suite, test } from "node:test";
 import type { TestContext } from "node:test";
-import { startPi } from "#e2e/pi.ts";
+import { concurrency, startPi } from "#e2e/pi.ts";
 
 // pi with cache and its fixture, in the dark theme with truecolor so colors
 // are exact, with env added to its environment.
@@ -22,7 +22,7 @@ async function startCache(t: TestContext, env?: Record<string, string>) {
 const success = "#68b78d";
 const muted = "#9da5a9";
 
-void suite("cache", { concurrency: true }, () => {
+void suite("cache", { concurrency }, () => {
   void test("counts down after a reply", async (t) => {
     const terminal = await startCache(t, { PI_CACHE_RETENTION: "long" });
     await terminal.submit("hi");
