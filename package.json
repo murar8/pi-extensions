@@ -44,7 +44,7 @@
     "@microsoft/tui-test": "^0.1.2",
     "@types/node": "^26.6.12",
     "oxlint": "^1.100.0",
-    "oxlint-config-presets": "^0.1.44",
+    "oxlint-config-presets": "^0.1.45",
     "oxlint-tsgolint": "^7.0.2007",
     "prettier": "^3.10.3",
     "rumdl": "^0.4.4",
